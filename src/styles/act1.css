@@ -1,0 +1,169 @@
+/* ==================================================================
+ * 第 1 幕场景动效 · 「云享健康 VIP 账户中心」伪商业 UI
+ * 与 modes.css 一样放在 @layer components 内，Tailwind 工具类可覆盖。
+ * a11y 模式与 prefers-reduced-motion 由 modes.css 统一掐掉动画。
+ * ================================================================== */
+
+/* 每个场景 CSS 都是独立 <style>，注入顺序不保证；这里再声明一次层级顺序，
+   避免本文件先加载时把 components 排到 base 前面（工具类与 preflight 会反过来盖住组件类）。 */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* 误导性主按钮被点击后的卡片轻抖 */
+  @keyframes a1-shake {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    15% {
+      transform: translate3d(-7px, 0, 0);
+    }
+    30% {
+      transform: translate3d(6px, 0, 0);
+    }
+    45% {
+      transform: translate3d(-4px, 0, 0);
+    }
+    60% {
+      transform: translate3d(3px, 0, 0);
+    }
+    80% {
+      transform: translate3d(-1px, 0, 0);
+    }
+  }
+
+  .a1-shake {
+    animation: a1-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1 both;
+  }
+
+  /* 虚假实时弹幕滚动 */
+  @keyframes a1-marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  .a1-marquee {
+    display: flex;
+    width: max-content;
+    animation: a1-marquee 22s linear infinite;
+  }
+
+  .a1-marquee--slow {
+    animation-duration: 31s;
+    animation-direction: reverse;
+  }
+
+  /* 倒计时跳动 */
+  @keyframes a1-tick {
+    0% {
+      transform: scale(1.16);
+      letter-spacing: 0.08em;
+    }
+    70% {
+      transform: scale(0.97);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .a1-tick {
+    animation: a1-tick 0.95s ease-out 1 both;
+  }
+
+  /* 真入口延迟淡入 */
+  @keyframes a1-fade-up {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .a1-fade-up {
+    animation: a1-fade-up 0.7s ease-out 1 both;
+  }
+
+  /* Toast 进场 */
+  @keyframes a1-toast-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -12px, 0) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .a1-toast {
+    animation: a1-toast-in 0.24s ease-out 1 both;
+  }
+
+  /* 红金遮罩的缓慢扫光 */
+  @keyframes a1-gold-sweep {
+    0% {
+      background-position: 0% 50%;
+    }
+    100% {
+      background-position: 200% 50%;
+    }
+  }
+
+  .a1-flood {
+    background-image: radial-gradient(
+        120% 90% at 50% -10%,
+        rgba(255, 214, 122, 0.55),
+        transparent 60%
+      ),
+      linear-gradient(
+        100deg,
+        #b3000f 0%,
+        #d81b3c 22%,
+        #ff8a3d 42%,
+        #ffd24a 52%,
+        #ff8a3d 62%,
+        #d81b3c 82%,
+        #b3000f 100%
+      );
+  }
+
+  .a1-flood::after {
+    /* 遮罩自身不挂 data-dark-pattern，因此可以占用 ::after 做扫光 */
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.28) 45%,
+      transparent 70%
+    );
+    background-size: 200% 100%;
+    animation: a1-gold-sweep 5.5s linear infinite;
+    mix-blend-mode: soft-light;
+  }
+
+  /* 角标流光 */
+  @keyframes a1-badge-glow {
+    0%,
+    100% {
+      box-shadow: 0 4px 14px -4px rgba(255, 92, 0, 0.75);
+    }
+    50% {
+      box-shadow: 0 6px 22px -2px rgba(255, 92, 0, 0.95);
+    }
+  }
+
+  .a1-badge {
+    animation: a1-badge-glow 1.8s ease-in-out infinite;
+  }
+}

@@ -1,0 +1,661 @@
+/* ==================================================================
+ * 《同意并继续：退订大作战》· 三套视觉主题
+ *
+ * 契约 1  主题差异只通过覆盖 CSS 自定义属性实现。Tailwind 侧用 @theme inline
+ *         把 bg-canvas / text-ink / border-line 等语义类映射到同一批变量，
+ *         所以换肤不需要改任何 class。
+ * 契约 2  任何暗黑模式元素必须写 data-dark-pattern="解剖标签"。
+ *         X 光模式占用它的 ::after 挂红色标签，因此这类元素自身不要用 ::after
+ *         （流光等装饰改用 <span class="dp-sheen"> 子元素）。
+ * 契约 3  长辈滤镜有两种挂法：html.elder-vision 糊掉整个 .dp-stage，
+ *         .elder-vision 也能只套在局部容器上（第 2 幕用它保住 HUD 与过渡屏）。
+ *         注意 filter 会成为 fixed 后代的包含块：全屏浮层请渲染在滤镜容器外。
+ * 契约 4  本文件整体位于 @layer components 内，因此 Tailwind 工具类
+ *         （@layer utilities）永远可以覆盖它；需要强制压制时用内联 style。
+ * 契约 5  自定义变量刻意避开 Tailwind 主题命名空间（不叫 --radius-sm / --shadow-*），
+ *         否则会串改 rounded-sm 之类默认工具类的取值。
+ * ================================================================== */
+
+/* 每个场景 CSS 都是独立 <style>，注入顺序不保证；这里再声明一次层级顺序，
+   避免本文件先加载时把 components 排到 base 前面（工具类与 preflight 会反过来盖住组件类）。 */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* -------------------------------------------------------------- *
+   * 1. 默认模式 · 精致现代「大厂蓝白」商业 UI
+   * -------------------------------------------------------------- */
+
+  :root {
+    color-scheme: light;
+
+    --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI',
+      'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui,
+      sans-serif;
+    --font-code: ui-monospace, 'Cascadia Mono', 'JetBrains Mono', Menlo, Consolas,
+      'Noto Sans Mono CJK SC', monospace;
+    --font-scale: 1;
+    --dp-safe-top: env(safe-area-inset-top, 0px);
+
+    --canvas: #eef2f9;
+    --canvas-2: #e2e9f5;
+    --surface: #ffffff;
+    --surface-2: #f7f9fe;
+    --surface-3: #edf1f9;
+    --line: #dfe5f0;
+    --line-strong: #c2cde1;
+
+    --ink: #0c1526;
+    --ink-2: #41526e;
+    --ink-3: #7c8aa3;
+
+    --brand: #1d5cff;
+    --brand-ink: #ffffff;
+    --brand-soft: #e9efff;
+    --accent: #0f9b8e;
+    --danger: #dc2350;
+    --warn: #b26300;
+
+    --r-card: 16px;
+    --r-plate: 10px;
+    --sh-plate: 0 1px 2px rgba(12, 21, 38, 0.06), 0 18px 40px -22px rgba(12, 21, 38, 0.24);
+    --sh-lift: 0 2px 6px rgba(12, 21, 38, 0.08), 0 30px 60px -28px rgba(12, 21, 38, 0.32);
+    --focus: #1d5cff;
+
+    /* 65 岁视觉模拟：轻度模糊 + 降对比 + 晶状体黄化 */
+    --elder-filter: blur(1.1px) contrast(0.86) sepia(0.28) saturate(0.86) brightness(1.06);
+  }
+
+  html {
+    font-family: var(--font-ui);
+    /* a11y 模式只把 --font-scale 抬到 1.22，全站 rem 字号一起长大 */
+    font-size: calc(16px * var(--font-scale));
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 2. 结构 & 语义组件（三套主题共用同一组 class）
+   * -------------------------------------------------------------- */
+
+  .dp-app {
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 8% -6%, rgba(29, 92, 255, 0.1), transparent 60%),
+      radial-gradient(900px 480px at 92% 0%, rgba(15, 155, 142, 0.08), transparent 55%),
+      linear-gradient(180deg, var(--canvas) 0%, var(--canvas-2) 100%);
+    background-attachment: fixed;
+    transition: color 0.3s ease, background-color 0.4s ease;
+  }
+
+  .dp-stage {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .dp-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    box-shadow: var(--sh-plate);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+
+  .dp-card--lift {
+    box-shadow: var(--sh-lift);
+  }
+
+  .dp-panel {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-plate);
+  }
+
+  .dp-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.15rem;
+    border-radius: calc(var(--r-plate) + 2px);
+    border: 1px solid transparent;
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    user-select: none;
+    overflow: hidden;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease,
+      border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .dp-btn:active {
+    transform: translateY(1px) scale(0.995);
+  }
+
+  .dp-btn[disabled] {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .dp-btn--primary {
+    background: linear-gradient(180deg, #3b74ff 0%, var(--brand) 100%);
+    color: var(--brand-ink);
+    box-shadow: 0 1px 2px rgba(12, 21, 38, 0.16),
+      0 12px 24px -14px rgba(29, 92, 255, 0.65);
+  }
+
+  .dp-btn--primary:hover {
+    box-shadow: 0 2px 4px rgba(12, 21, 38, 0.18),
+      0 18px 34px -16px rgba(29, 92, 255, 0.72);
+  }
+
+  .dp-btn--ghost {
+    background: var(--surface);
+    border-color: var(--line-strong);
+    color: var(--ink-2);
+  }
+
+  .dp-btn--ghost:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+  }
+
+  .dp-btn--quiet {
+    background: transparent;
+    color: var(--ink-3);
+  }
+
+  .dp-btn--quiet:hover {
+    color: var(--ink);
+    background: var(--surface-3);
+  }
+
+  .dp-btn--danger {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .dp-btn--sm {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.8125rem;
+    border-radius: var(--r-plate);
+  }
+
+  /* 顶栏章节下拉：第 4 幕用它替代 1-7 圆钮那一排 */
+  .dp-jump {
+    min-width: 0;
+    max-width: 13rem;
+    padding: 0.38rem 0.65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-plate);
+    background-color: var(--surface);
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .dp-jump:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+  }
+
+  .dp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .dp-chip--brand {
+    border-color: rgba(29, 92, 255, 0.32);
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+
+  .dp-chip--danger {
+    border-color: rgba(220, 35, 80, 0.34);
+    background: rgba(220, 35, 80, 0.1);
+    color: var(--danger);
+  }
+
+  .dp-eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .dp-title {
+    font-size: clamp(1.5rem, 1.05rem + 2.1vw, 2.35rem);
+    line-height: 1.22;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .dp-lead {
+    font-size: clamp(0.9375rem, 0.86rem + 0.35vw, 1.0625rem);
+    line-height: 1.75;
+    color: var(--ink-2);
+  }
+
+  .dp-muted {
+    color: var(--ink-3);
+  }
+
+  .dp-code {
+    font-family: var(--font-code);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dp-hr {
+    height: 1px;
+    border: 0;
+    background: var(--line);
+  }
+
+  /* 红点诱导（第 3 幕可拆件 / a11y 模式必须消失） */
+  .dp-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--danger);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+
+  /* 流光装饰：用子元素而不是 ::after，给 X 光标签让位 */
+  .dp-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  .dp-sheen::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+    animation: dp-sheen-slide 2.6s ease-in-out infinite;
+  }
+
+  @keyframes dp-sheen-slide {
+    0% {
+      left: -60%;
+    }
+    60%,
+    100% {
+      left: 130%;
+    }
+  }
+
+  .dp-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 3. Glitch 故障动画（0.6s，播放一次）
+   * -------------------------------------------------------------- */
+
+  @keyframes dp-glitch-flash {
+    0% {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      text-shadow: none;
+      filter: none;
+    }
+    6% {
+      transform: translate3d(-5px, 2px, 0) skewX(-4deg);
+      text-shadow: 3px 0 var(--danger), -3px 0 #00e5ff;
+      filter: contrast(1.5) saturate(1.6);
+    }
+    14% {
+      transform: translate3d(4px, -2px, 0);
+      opacity: 0.72;
+      text-shadow: -4px 0 var(--danger), 4px 0 #00e5ff;
+    }
+    22% {
+      transform: translate3d(-2px, 1px, 0) scaleY(1.03);
+      filter: invert(0.9) hue-rotate(35deg);
+      opacity: 1;
+    }
+    35% {
+      transform: translate3d(2px, 0, 0);
+      text-shadow: 2px 0 var(--danger), -2px 0 #00e5ff;
+      filter: none;
+    }
+    48% {
+      opacity: 0.4;
+      transform: translate3d(-1px, 0, 0);
+    }
+    62% {
+      opacity: 1;
+      text-shadow: -2px 0 #00e5ff, 2px 0 var(--danger);
+    }
+    100% {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      text-shadow: none;
+      filter: none;
+    }
+  }
+
+  .glitch-flash {
+    animation: dp-glitch-flash 0.6s steps(8, jump-none) 1 both;
+    will-change: transform, opacity, filter;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 4. X 光透视模式 · 赛博暗黑线框
+   * -------------------------------------------------------------- */
+
+  html.xray-mode {
+    color-scheme: dark;
+
+    --canvas: #05070e;
+    --canvas-2: #070b16;
+    --surface: rgba(9, 15, 28, 0.9);
+    --surface-2: rgba(13, 22, 38, 0.72);
+    --surface-3: rgba(214, 247, 255, 0.05);
+    --line: rgba(0, 229, 255, 0.26);
+    --line-strong: rgba(0, 229, 255, 0.55);
+    --ink: #d8f8ff;
+    --ink-2: #86cfe3;
+    --ink-3: #5b8ba0;
+    --brand: #00e5ff;
+    --brand-ink: #021319;
+    --brand-soft: rgba(0, 229, 255, 0.12);
+    --accent: #a6ff2e;
+    --danger: #ff2d55;
+    --r-card: 2px;
+    --r-plate: 2px;
+    --sh-plate: inset 0 0 0 1px rgba(0, 229, 255, 0.1), 0 0 34px -14px rgba(0, 229, 255, 0.5);
+    --sh-lift: inset 0 0 0 1px rgba(0, 229, 255, 0.22), 0 0 60px -18px rgba(0, 229, 255, 0.6);
+    --focus: #00e5ff;
+    --font-ui: var(--font-code);
+  }
+
+  html.xray-mode .dp-app {
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 229, 255, 0.05) 0 1px, transparent 1px 68px),
+      repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.05) 0 1px, transparent 1px 68px),
+      radial-gradient(1200px 620px at 50% -20%, rgba(0, 229, 255, 0.14), transparent 62%),
+      #05070e;
+  }
+
+  /* 扫描线 */
+  html.xray-mode .dp-stage::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 229, 255, 0.05) 0 1px,
+      transparent 1px 3px
+    );
+    mix-blend-mode: screen;
+  }
+
+  html.xray-mode .dp-btn--primary {
+    background: var(--brand);
+    color: var(--brand-ink);
+    box-shadow: 0 0 26px -6px rgba(0, 229, 255, 0.6);
+  }
+
+  html.xray-mode .dp-card--lift {
+    box-shadow: var(--sh-lift);
+  }
+
+  /* 解剖红框（保留 absolute/fixed 定位元素如透明拦截层的自身定位） */
+  html.xray-mode [data-dark-pattern]:not(.absolute):not(.fixed) {
+    position: relative !important;
+  }
+
+  html.xray-mode [data-dark-pattern] {
+    outline: 2px dashed var(--danger) !important;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 6px rgba(255, 45, 85, 0.08),
+      0 0 26px -4px rgba(255, 45, 85, 0.5) !important;
+  }
+
+  /* 右上角解剖标签，文案取 attr(data-dark-pattern) */
+  html.xray-mode [data-dark-pattern]::after {
+    content: attr(data-dark-pattern);
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 45;
+    transform: translate(-2px, calc(-100% - 8px));
+    padding: 0.2rem 0.55rem;
+    border: 1px solid #ff8ea3;
+    background: var(--danger);
+    color: #100306;
+    font-family: var(--font-code);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 0 18px rgba(255, 45, 85, 0.65);
+  }
+
+  /* 第 3 幕亲手拆掉的诱导层：贴封条而不是凭空消失，方便讲解 */
+  html.xray-mode [data-xray-removed='true'] {
+    outline-style: solid !important;
+    outline-color: var(--accent) !important;
+    opacity: 0.42;
+    filter: grayscale(1);
+  }
+
+  html.xray-mode [data-xray-removed='true']::after {
+    background: var(--accent);
+    border-color: #d8ffa0;
+    color: #08150a;
+    box-shadow: 0 0 18px rgba(166, 255, 46, 0.5);
+  }
+
+  /* -------------------------------------------------------------- *
+   * 5. 长辈视角 · 65 岁视觉模拟滤镜
+   * -------------------------------------------------------------- */
+
+  html.elder-vision {
+    --font-scale: 1.04;
+    --line-strong: #cfd8e6;
+    --ink-3: #8b97a9;
+  }
+
+  /* 两种用法共用同一支滤镜：
+     · html.elder-vision —— 全局模式，糊掉整个舞台；
+     · .elder-vision 挂在局部容器 —— 第 2 幕挑战区用它，
+       好让倒计时 HUD 和随后的过渡金句保持清晰可读。 */
+  html.elder-vision .dp-stage,
+  .elder-vision:not(html) {
+    filter: var(--elder-filter);
+    transition:
+      filter 0.9s ease,
+      opacity 0.9s ease;
+  }
+
+  /* 挑战结束后不是直接摘掉滤镜类，而是叠加清除类，
+     这样上面那条 transition 还在，滤镜能真的「平滑淡出」。 */
+  .elder-vision.elder-vision-clear {
+    filter: none;
+  }
+
+  html.elder-vision .dp-card {
+    box-shadow: none;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 6. a11y 模式 · WCAG 高对比适老化纯净态
+   * -------------------------------------------------------------- */
+
+  html.a11y-mode {
+    color-scheme: light;
+
+    --font-scale: 1.22;
+    --canvas: #ffffff;
+    --canvas-2: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f4f4;
+    --surface-3: #ebebeb;
+    --line: #000000;
+    --line-strong: #000000;
+    --ink: #000000;
+    --ink-2: #141414;
+    --ink-3: #2e2e2e;
+    --brand: #002fb3;
+    --brand-ink: #ffffff;
+    --brand-soft: #dfe7ff;
+    --accent: #00533f;
+    --danger: #a8001c;
+    --warn: #6b3d00;
+    --r-card: 6px;
+    --r-plate: 6px;
+    --sh-plate: none;
+    --sh-lift: none;
+    --focus: #a8001c;
+  }
+
+  html.a11y-mode .dp-app {
+    background: #fff;
+  }
+
+  /* 去掉一切冗余动画 */
+  html.a11y-mode *,
+  html.a11y-mode *::before,
+  html.a11y-mode *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* 去掉红点与流光等纯装饰诱导件 */
+  html.a11y-mode .dp-dot,
+  html.a11y-mode .dp-sheen,
+  html.a11y-mode .dp-stage::before {
+    display: none !important;
+  }
+
+  html.a11y-mode .dp-card,
+  html.a11y-mode .dp-panel {
+    border-width: 2px;
+    border-color: #000;
+    box-shadow: none;
+  }
+
+  html.a11y-mode .dp-btn {
+    border: 2px solid currentColor;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-weight: 800;
+  }
+
+  html.a11y-mode .dp-jump {
+    border-width: 2px;
+    border-color: #000;
+  }
+
+  html.a11y-mode .dp-btn--primary,
+  html.a11y-mode .dp-btn--danger {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+  }
+
+  html.a11y-mode .dp-btn--ghost,
+  html.a11y-mode .dp-btn--quiet {
+    background: #fff;
+    color: #000;
+    border-color: #000;
+  }
+
+  html.a11y-mode a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  html.a11y-mode :focus-visible {
+    outline: 4px solid var(--danger);
+    outline-offset: 3px;
+  }
+
+  html.a11y-mode .dp-lead,
+  html.a11y-mode .dp-title {
+    line-height: 1.65;
+    letter-spacing: 0;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 7. 移动端基础适配
+   * -------------------------------------------------------------- */
+
+  @media (max-width: 768px) {
+    :root {
+      --r-card: 14px;
+    }
+
+    /* 手机上主按钮铺满拇指区，但 --sm 是「行内小按钮」：
+       它们和文字挤在同一行，铺满会把同排文案挤成竖排。 */
+    .dp-app .dp-btn:not(.dp-btn--sm) {
+      width: 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

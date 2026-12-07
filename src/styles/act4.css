@@ -1,0 +1,198 @@
+/* ==================================================================
+ * 第 4 幕场景样式 · 体检单 / 图鉴沙盒 / 家族群速查卡
+ * 同样位于 @layer components，Tailwind 工具类可覆盖。
+ *
+ * 这一幕几乎总是在 html.a11y-mode 下被看到（第 3 幕的覆写是终局状态），
+ * 所以所有动画都只是锦上添花：a11y 里 animation:none 之后必须依然可读。
+ * ================================================================== */
+
+/* 每个场景 CSS 都是独立 <style>，注入顺序不保证；这里再声明一次层级顺序，
+   避免本文件先加载时把 components 排到 base 前面（工具类与 preflight 会反过来盖住组件类）。 */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* -------------------------------------------------------------- *
+   * 1. 红章徽章：中招一项盖一个
+   * -------------------------------------------------------------- */
+
+  @keyframes a4-stamp-in {
+    0% {
+      opacity: 0;
+      transform: rotate(-14deg) scale(1.5);
+    }
+    60% {
+      opacity: 1;
+      transform: rotate(-6deg) scale(0.96);
+    }
+    100% {
+      opacity: 1;
+      transform: rotate(-6deg) scale(1);
+    }
+  }
+
+  .a4-stamp {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0.5rem 0.9rem;
+    border: 3px solid var(--danger);
+    border-radius: 999px;
+    color: var(--danger);
+    background: rgba(220, 35, 80, 0.08);
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center;
+    transform: rotate(-6deg);
+    animation: a4-stamp-in 0.4s ease-out 1 both;
+  }
+
+  .a4-stamp small {
+    font-weight: 600;
+    font-size: 0.6875rem;
+    opacity: 0.85;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 2. 折叠区块 · 三块内容默认全部摊开，标题条单独收合
+   *    （做成 Tab 的上一版，玩家注意不到后面还有两块）
+   * -------------------------------------------------------------- */
+
+  .a4-acc {
+    overflow: hidden;
+  }
+
+  .a4-acc__head {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.9rem 1.1rem;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .a4-acc__head:hover {
+    background: var(--surface-3);
+  }
+
+  /* 展开时和正文分界，收起时整块就是一条干净的题目 */
+  .a4-acc__head[aria-expanded='true'] {
+    border-bottom-color: var(--line);
+  }
+
+  .a4-acc__num {
+    display: grid;
+    flex: none;
+    width: 1.875rem;
+    height: 1.875rem;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--brand);
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+
+  .a4-acc__chev {
+    flex: none;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .a4-acc__body {
+    padding: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .a4-acc__body {
+      padding: 2rem;
+    }
+  }
+
+  /* -------------------------------------------------------------- *
+   * 3. 图鉴卡片的「暗黑 ↔ 纯净」分段开关
+   * -------------------------------------------------------------- */
+
+  .a4-seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-3);
+  }
+
+  .a4-seg__opt {
+    padding: 0.3rem 0.7rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-3);
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .a4-seg__opt[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(12, 21, 38, 0.16);
+  }
+
+  /* 卡片内嵌的小型示例 UI：固定高度，切换时不跳动 */
+  .a4-mini {
+    display: flex;
+    min-height: 108px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-radius: var(--r-plate);
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  /* -------------------------------------------------------------- *
+   * 4. 分享图预览
+   * -------------------------------------------------------------- */
+
+  @keyframes a4-rise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .a4-rise {
+    animation: a4-rise 0.35s ease-out 1 both;
+  }
+
+  .a4-poster {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--sh-lift);
+  }
+}

@@ -1,0 +1,231 @@
+/* ==================================================================
+ * 第 3 幕场景样式 · 用户主权透视器 / 透明拦截层碎裂 / 冷静期锁屏
+ * 同样位于 @layer components，Tailwind 工具类可覆盖。
+ *
+ * 层级约定：两层透明拦截层用字面量 z-index 9998/9999（这是段台词，
+ * 也是真实的遮挡行为），因此这一幕里所有需要「压在拦截层之上」的东西
+ * 一律用 10000+：裂缝入口 10000、锁屏 10005、抽屉 10010、Toast 10030。
+ * ================================================================== */
+
+/* 每个场景 CSS 都是独立 <style>，注入顺序不保证；这里再声明一次层级顺序，
+   避免本文件先加载时把 components 排到 base 前面（工具类与 preflight 会反过来盖住组件类）。 */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* -------------------------------------------------------------- *
+   * 1. 左下角裂缝入口：脉冲发光
+   * -------------------------------------------------------------- */
+
+  @keyframes a3-crack-pulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 0 rgba(0, 229, 255, 0.5),
+        0 16px 34px -16px rgba(0, 229, 255, 0.85);
+    }
+    50% {
+      box-shadow:
+        0 0 0 12px rgba(0, 229, 255, 0),
+        0 22px 46px -14px rgba(0, 229, 255, 1);
+    }
+  }
+
+  .a3-crack {
+    clip-path: polygon(0 8%, 97% 0, 100% 42%, 96% 100%, 3% 95%, 0 50%);
+    animation: a3-crack-pulse 1.7s ease-out infinite;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 2. 透视器抽屉：桌面从右滑入，移动端从底部升起
+   * -------------------------------------------------------------- */
+
+  @keyframes a3-drawer-x {
+    from {
+      opacity: 0;
+      transform: translate3d(26px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes a3-drawer-y {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 30px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .a3-drawer {
+    max-height: 55vh;
+    max-height: 55dvh;
+    padding-bottom: 3.5rem;
+    animation: a3-drawer-x 0.34s cubic-bezier(0.2, 0.9, 0.2, 1) 1 both;
+  }
+
+  .a3-stage-open {
+    padding-bottom: 58vh;
+    padding-bottom: 58dvh;
+  }
+
+  @media (min-width: 768px) {
+    .a3-drawer {
+      height: calc(100vh - 58px);
+      height: calc(100dvh - 58px);
+      max-height: none;
+      padding-bottom: 2.5rem;
+    }
+
+    .a3-stage-open {
+      padding-bottom: 0;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .a3-drawer {
+      animation-name: a3-drawer-y;
+    }
+  }
+
+  /* -------------------------------------------------------------- *
+   * 3. 透明拦截层碎裂：碎片飞散后熄灭
+   * -------------------------------------------------------------- */
+
+  @keyframes a3-frag-fly {
+    from {
+      opacity: 0.9;
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    to {
+      opacity: 0;
+      transform: translate3d(var(--dx, 0), var(--dy, 0), 0) rotate(var(--rot, 0deg)) scale(0.78);
+    }
+  }
+
+  .a3-frag {
+    position: absolute;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(168, 226, 255, 0.22) 52%,
+      rgba(255, 45, 85, 0.14) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    animation: a3-frag-fly 0.78s cubic-bezier(0.3, 0.7, 0.3, 1) 1 forwards;
+    will-change: transform, opacity;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 4. 卡关提示：12 秒无操作后给下一步控件套上脉动光圈
+   *    光圈只挂在包裹层 / 面板控件上，避免和 X 光红框的 outline 打架
+   * -------------------------------------------------------------- */
+
+  @keyframes a3-nudge-pulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 2px rgba(255, 207, 92, 0.9),
+        0 0 26px -6px rgba(255, 207, 92, 0.7);
+    }
+    50% {
+      box-shadow:
+        0 0 0 8px rgba(255, 207, 92, 0.24),
+        0 0 42px -2px rgba(255, 207, 92, 0.95);
+    }
+  }
+
+  .a3-nudge {
+    border-radius: 14px;
+    box-shadow: 0 0 0 2px rgba(255, 207, 92, 0.9);
+    animation: a3-nudge-pulse 1.15s ease-in-out infinite;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 5. 顶部终端条
+   * -------------------------------------------------------------- */
+
+  .a3-tty {
+    background: #04070a;
+    color: #d9ffe9;
+    font-family: var(--font-code);
+    border: 1px solid rgba(125, 255, 176, 0.22);
+  }
+
+  /* -------------------------------------------------------------- *
+   * 6. 冷静期锁屏
+   * -------------------------------------------------------------- */
+
+  @keyframes a3-lock-in {
+    0% {
+      opacity: 0;
+      transform: scale(1.04);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(0.998);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .a3-lock {
+    animation: a3-lock-in 0.3s ease-out 1 both;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 7. 金色终极覆写按钮
+   * -------------------------------------------------------------- */
+
+  @keyframes a3-gold-sweep {
+    from {
+      transform: translate3d(-130%, 0, 0);
+    }
+    to {
+      transform: translate3d(260%, 0, 0);
+    }
+  }
+
+  .a3-gold-sweep {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .a3-gold-sweep::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 42%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.66), transparent);
+    animation: a3-gold-sweep 2.2s ease-in-out infinite;
+  }
+
+  /* -------------------------------------------------------------- *
+   * 8. Toast
+   * -------------------------------------------------------------- */
+
+  @keyframes a3-toast-in {
+    from {
+      opacity: 0;
+      transform: translate3d(-50%, 12px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  .a3-toast {
+    animation: a3-toast-in 0.24s ease-out 1 both;
+  }
+}

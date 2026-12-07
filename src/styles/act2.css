@@ -1,0 +1,185 @@
+/* ==================================================================
+ * 第 2 幕场景样式 · 留存引擎终端 / 碎裂特效 / 长辈诱导广告
+ * 同样位于 @layer components，Tailwind 工具类可覆盖。
+ * ================================================================== */
+
+/* 每个场景 CSS 都是独立 <style>，注入顺序不保证；这里再声明一次层级顺序，
+   避免本文件先加载时把 components 排到 base 前面（工具类与 preflight 会反过来盖住组件类）。 */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* 碎裂：商业界面的碎片向四周飞散并熄灭 */
+  @keyframes a2-shard-fly {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translate3d(var(--dx, 0), var(--dy, 0), 0) rotate(var(--rot, 0deg)) scale(0.86);
+    }
+  }
+
+  .a2-shard {
+    position: absolute;
+    background: linear-gradient(135deg, #eef3fb 0%, #d9e4f5 55%, #cfe9e2 100%);
+    border: 1px solid rgba(12, 21, 38, 0.12);
+    animation: a2-shard-fly 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) 1 forwards;
+    will-change: transform, opacity;
+  }
+
+  /* 终端：黑底高对比 CRT */
+  .a2-terminal {
+    background: #04070a;
+    color: #d9ffe9;
+    font-family: var(--font-code);
+  }
+
+  .a2-terminal::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(217, 255, 233, 0.05) 0 1px,
+      transparent 1px 3px
+    );
+  }
+
+  @keyframes a2-scan {
+    from {
+      transform: translate3d(0, -12%, 0);
+    }
+    to {
+      transform: translate3d(0, 112%, 0);
+    }
+  }
+
+  .a2-scanline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 22%;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgba(0, 229, 255, 0.07),
+      transparent
+    );
+    animation: a2-scan 4.6s linear infinite;
+  }
+
+  @keyframes a2-caret {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .a2-caret {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: -0.16em;
+    background: #7dffb0;
+    animation: a2-caret 0.9s steps(1) infinite;
+  }
+
+  @keyframes a2-flicker {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    48% {
+      opacity: 0.94;
+    }
+    52% {
+      opacity: 0.99;
+    }
+    77% {
+      opacity: 0.9;
+    }
+  }
+
+  .a2-crt {
+    animation: a2-flicker 3.4s ease-in-out infinite;
+  }
+
+  /* 长辈手机桌面上那些按不住的诱导红包 */
+  @keyframes a2-jitter {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    25% {
+      transform: translate3d(1.6px, -1.2px, 0) rotate(0.5deg);
+    }
+    50% {
+      transform: translate3d(-1.4px, 1.4px, 0) rotate(-0.6deg);
+    }
+    75% {
+      transform: translate3d(1.1px, 0.9px, 0) rotate(0.3deg);
+    }
+  }
+
+  .a2-ad {
+    animation: a2-jitter 1.15s ease-in-out infinite;
+  }
+
+  @keyframes a2-pulse-red {
+    0%,
+    100% {
+      box-shadow: 0 6px 18px -6px rgba(220, 35, 80, 0.7);
+    }
+    50% {
+      box-shadow: 0 10px 30px -4px rgba(220, 35, 80, 0.95);
+    }
+  }
+
+  .a2-ad-hot {
+    animation: a2-pulse-red 1.3s ease-in-out infinite;
+  }
+
+  /* 过渡屏缓缓浮上来 */
+  @keyframes a2-calm-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .a2-calm {
+    animation: a2-calm-in 1.2s ease-out 1 both;
+  }
+
+  /* 引擎跳出时的硬切 */
+  @keyframes a2-slam {
+    0% {
+      opacity: 0;
+      transform: scale(1.06);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(0.995);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .a2-slam {
+    animation: a2-slam 0.34s ease-out 1 both;
+  }
+}
