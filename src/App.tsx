@@ -149,13 +149,15 @@ export default function App() {
   }, [muted])
 
   const reportQuip = useCallback((count: number) => {
-    setQuip({
-      id: Date.now(),
-      text:
-        count > 1
-          ? `切走 ${count} 次了。换标签页也好、换窗口也好，我这边都有日志。`
-          : '刚才是不是切走了？换标签页也好、换窗口也好，我这边都有日志。',
-    })
+    const text =
+      count >= 9
+        ? `切走 ${count} 次了。好吧你赢了，这条原地刷新计数，绝不挡住下面的按钮。`
+        : count >= 5
+          ? `切走 ${count} 次了，在测我有没有做上限保护吗？放心，下面的按钮不会再被顶出屏幕了。`
+          : count > 1
+            ? `切走 ${count} 次了。换标签页也好、换窗口也好，我这边都有日志。`
+            : '刚才是不是切走了？换标签页也好、换窗口也好，我这边都有日志。'
+    setQuip({ id: Date.now(), text })
   }, [])
 
   useMetaTraps({

@@ -81,8 +81,11 @@ function buildScript(t: Telemetry): Line[] {
       }`,
     },
     {
-      kind: t.fakeCloseClicks > 0 ? 'bad' : 'dim',
-      text: `右上角那个 × ，你点了 ${t.fakeCloseClicks} 次。每一次它都笑着回你一张券。`,
+      kind: t.fakeCloseClicks > 0 ? 'bad' : 'ok',
+      text:
+        t.fakeCloseClicks > 0
+          ? `右上角那个 × ，你点了 ${t.fakeCloseClicks} 次。每一次它都笑着回你一张券。`
+          : '右上角那个 × ，你一次都没点。看来早被这套路伤过。',
     },
     {
       kind: t.reloadAttempts > 0 ? 'warn' : 'dim',
@@ -132,11 +135,11 @@ function WakeupScene({ quip }: { quip: TabQuip | null }) {
     [],
   )
 
-  /* 切走再切回来时，引擎在终端末尾实时补一句 */
+  /* 切走再切回来时，引擎在终端末尾实时补一句（最多保留最新 2 条，避免刷屏把按钮顶出屏幕） */
   useEffect(() => {
     if (!quip || quip.id === seenQuip.current) return
     seenQuip.current = quip.id
-    setExtra((prev) => [...prev, quip.text])
+    setExtra((prev) => [...prev.slice(-1), quip.text])
   }, [quip])
 
   /* 逐字输出：16ms 一个字，整段日志约 5 秒走完 */
@@ -183,7 +186,7 @@ function WakeupScene({ quip }: { quip: TabQuip | null }) {
   if (phase === 'terminal') {
     return (
       <div
-        className="a2-terminal a2-crt relative min-h-dvh overflow-hidden px-4 pb-8 sm:px-8 sm:pb-12"
+        className="a2-terminal a2-crt relative min-h-dvh overflow-x-hidden overflow-y-auto px-4 pb-12 sm:px-8 sm:pb-14"
         style={{ paddingTop: 'calc(2rem + var(--dp-safe-top, 0px))' }}
         onClick={() => {
           if (!typed) setChars(total)
@@ -208,15 +211,14 @@ function WakeupScene({ quip }: { quip: TabQuip | null }) {
           )}
 
           {extra.length > 0 && (
-            <p className="mt-3 font-mono text-[0.8125rem] leading-[1.85]" style={{ color: '#ff6b81' }}>
+            <div className="mt-3 flex flex-col gap-1 font-mono text-[0.8125rem] leading-[1.75]" style={{ color: '#ff6b81' }}>
               {extra.map((q, i) => (
-                <span key={`${q}-${i}`}>
+                <p key={`${i}-${q}`} className="m-0 break-words">
                   {'> '}
                   {q}
-                  {'\n'}
-                </span>
+                </p>
               ))}
-            </p>
+            </div>
           )}
 
           {typed && (
