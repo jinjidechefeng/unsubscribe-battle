@@ -103,9 +103,6 @@
 
   .dp-stage {
     position: relative;
-    isolation: isolate;
-    min-height: 100vh;
-    min-height: 100dvh;
   }
 
   .dp-card {
@@ -541,7 +538,8 @@
   html.a11y-mode {
     color-scheme: light;
 
-    --font-scale: 1.22;
+    /* 手机端保持 1.06 倍避免把终局退订按钮挤出首屏，桌面端维持 1.22 倍大字适老体验 */
+    --font-scale: 1.06;
     --canvas: #ffffff;
     --canvas-2: #ffffff;
     --surface: #ffffff;
@@ -633,6 +631,12 @@
     letter-spacing: 0;
   }
 
+  @media (min-width: 640px) {
+    html.a11y-mode {
+      --font-scale: 1.22;
+    }
+  }
+
   /* -------------------------------------------------------------- *
    * 7. 移动端基础适配
    * -------------------------------------------------------------- */
@@ -640,6 +644,11 @@
   @media (max-width: 768px) {
     :root {
       --r-card: 14px;
+    }
+
+    /* 移动端禁用 fixed 背景，避免 iOS / WebView 滚动掉帧与橡皮筋卡手 */
+    .dp-app {
+      background-attachment: scroll;
     }
 
     /* 手机上主按钮铺满拇指区，但 --sm 是「行内小按钮」：

@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import '../styles/act1.css'
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import { playClick } from '../utils/sound'
 import { PRICE, yuan } from '../utils/prices'
 import { useGame } from '../store/gameStore'
@@ -654,6 +655,7 @@ function SidePage({
  * ------------------------------------------------------------------ */
 
 function TaskBriefDialog({ onClose }: { onClose: () => void }) {
+  useLockBodyScroll(true)
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -668,14 +670,19 @@ function TaskBriefDialog({ onClose }: { onClose: () => void }) {
   return (
     <div
       className="fixed inset-0 z-[65] grid place-items-center px-4"
-      style={{ background: 'rgba(6,12,26,.48)', backdropFilter: 'blur(3px)' }}
+      style={{
+        background: 'rgba(6,12,26,.48)',
+        backdropFilter: 'blur(3px)',
+        paddingTop: 'calc(1rem + var(--dp-safe-top, 0px))',
+        paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))',
+      }}
       onClick={onClose}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="a1-brief-title"
-        className="dp-card dp-card--lift max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
+        className="dp-card dp-card--lift max-h-[88vh] w-full max-w-md overflow-y-auto overscroll-contain p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <h2
@@ -976,6 +983,7 @@ function MetricBar({ label, value, percent }: { label: string; value: string; pe
  * ------------------------------------------------------------------ */
 
 function RetentionModal({ showToast }: { showToast: ShowToast }) {
+  useLockBodyScroll(true)
   const { setAct, bump, addHesitation } = useGame()
   const openedAt = useRef(Date.now())
   const lastHover = useRef<'stay' | 'leave' | null>(null)
@@ -989,12 +997,17 @@ function RetentionModal({ showToast }: { showToast: ShowToast }) {
   return (
     <div
       className="fixed inset-0 z-[70] grid place-items-center px-4"
-      style={{ background: 'rgba(6,12,26,.52)', backdropFilter: 'blur(3px)' }}
+      style={{
+        background: 'rgba(6,12,26,.52)',
+        backdropFilter: 'blur(3px)',
+        paddingTop: 'calc(1rem + var(--dp-safe-top, 0px))',
+        paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))',
+      }}
     >
       <section
         role="dialog"
         aria-modal="true"
-        className="dp-card dp-card--lift max-h-[90vh] w-full max-w-xl overflow-y-auto p-5 sm:p-7"
+        className="dp-card dp-card--lift max-h-[88vh] w-full max-w-xl overflow-y-auto overscroll-contain p-5 sm:p-7"
         data-dark-pattern="双重否定 · 挽留弹窗"
       >
         <div
@@ -1096,6 +1109,7 @@ const DANMAKU_B = [
 ]
 
 function FloodModal({ showToast }: { showToast: ShowToast }) {
+  useLockBodyScroll(true)
   const { setAct, bump } = useGame()
   const [secs, setSecs] = useState(9)
   const [jitter, setJitter] = useState(0)
@@ -1136,13 +1150,15 @@ function FloodModal({ showToast }: { showToast: ShowToast }) {
 
   return (
     <div
-      key={jitter}
-      className={
-        'a1-flood fixed inset-0 z-[75] flex flex-col justify-between overflow-x-hidden overflow-y-auto ' +
-        (jitter > 0 ? 'a1-shake' : '')
-      }
+      className="a1-flood fixed inset-0 z-[75] overflow-x-hidden overflow-y-auto overscroll-contain"
       style={{ color: '#fff', paddingTop: 'var(--dp-safe-top, 0px)' }}
     >
+      <div
+        key={jitter}
+        className={
+          'flex min-h-full flex-col justify-between ' + (jitter > 0 ? 'a1-shake' : '')
+        }
+      >
       <div className="relative z-10 flex shrink-0 items-start justify-end px-4 pt-3 sm:px-7 sm:pt-6">
         <button
           type="button"
@@ -1263,13 +1279,16 @@ function FloodModal({ showToast }: { showToast: ShowToast }) {
         </div>
       </div>
 
-      {/* 底部预留右侧安全区为移动端底部安全区与悬浮栏留白 */}
-      <div className="relative z-10 shrink-0 pt-2 pr-40 pb-5 pl-4 sm:px-7 sm:pb-6">
+      {/* 底部预留安全区，确保小屏不贴边可轻松点击 */}
+      <div
+        className="relative z-10 shrink-0 px-4 pt-2 sm:px-7 sm:pb-6"
+        style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 0px))' }}
+      >
         {escapeVisible ? (
           <button
             type="button"
-            className="a1-fade-up rounded-md px-2.5 py-1 text-[12px] underline-offset-2 transition-colors hover:underline"
-            style={{ background: 'rgba(0,0,0,.24)', color: 'rgba(255,255,255,.82)' }}
+            className="a1-fade-up rounded-md px-2.5 py-1.5 text-[12px] underline-offset-2 transition-colors hover:underline"
+            style={{ background: 'rgba(0,0,0,.24)', color: 'rgba(255,255,255,.85)' }}
             data-dark-pattern="隐藏入口 · 角落真退订"
             onClick={() => {
               if (!escapeArmed) {
@@ -1289,6 +1308,7 @@ function FloodModal({ showToast }: { showToast: ShowToast }) {
           </p>
         )}
       </div>
+      </div>
     </div>
   )
 }
@@ -1303,7 +1323,7 @@ function ToastBubble({ toast }: { toast: ToastState }) {
       key={toast.id}
       role="status"
       aria-live="polite"
-      className="a1-toast dp-card dp-card--lift fixed left-1/2 z-[80] flex -translate-x-1/2 items-center gap-2.5 px-4 py-2.5"
+      className="a1-toast dp-card dp-card--lift fixed left-1/2 z-[80] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 px-4 py-2.5"
       style={{ top: 'calc(1rem + var(--dp-safe-top, 0px))' }}
     >
       <span

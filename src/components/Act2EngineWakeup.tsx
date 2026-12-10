@@ -8,6 +8,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react'
 import '../styles/act2.css'
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import { trapConcentration, trapPersona, useGame, type Telemetry } from '../store/gameStore'
 import { playClick, playError, playGlitch, playHarmony, playTick, playUnlock } from '../utils/sound'
 
@@ -186,13 +187,15 @@ function WakeupScene({ quip }: { quip: TabQuip | null }) {
   if (phase === 'terminal') {
     return (
       <div
-        className="a2-terminal a2-crt relative min-h-dvh overflow-x-hidden overflow-y-auto px-4 pb-12 sm:px-8 sm:pb-14"
+        className="a2-terminal a2-crt relative min-h-dvh px-4 pb-16 sm:px-8 sm:pb-14"
         style={{ paddingTop: 'calc(2rem + var(--dp-safe-top, 0px))' }}
         onClick={() => {
           if (!typed) setChars(total)
         }}
       >
-        <div className="a2-scanline" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div className="a2-scanline" />
+        </div>
         <div className="relative mx-auto w-full max-w-3xl">
           <pre className="whitespace-pre-wrap break-words font-mono text-[0.8125rem] leading-[1.85] sm:text-[0.875rem]">
             {rendered.map((r, i) => (
@@ -270,7 +273,7 @@ function WakeupScene({ quip }: { quip: TabQuip | null }) {
 
         <div className="dp-card dp-card--lift relative mt-8 overflow-visible p-6 sm:p-8">
           {phase === 'glitch' && (
-            <div className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
+            <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[inherit]" aria-hidden="true">
               {SHARDS.map((s, i) => (
                 <div
                   key={i}
@@ -378,6 +381,7 @@ const CALM_QUOTE =
 function ElderScene() {
   const { setAct, bump } = useGame()
   const [phase, setPhase] = useState<ElderPhase>('challenge')
+  useLockBodyScroll(phase !== 'challenge')
   const [secs, setSecs] = useState(10)
   const [misclicks, setMisclicks] = useState(0)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
@@ -538,13 +542,19 @@ function ElderScene() {
       </div>
 
       {phase === 'calm' && (
-        <div className="a2-calm fixed inset-0 z-40 flex flex-col items-center justify-center overflow-y-auto px-6 py-10 text-center sm:px-10">
+        <div
+          className="a2-calm fixed inset-0 z-40 flex flex-col items-center overflow-y-auto overscroll-contain px-6 text-center sm:px-10"
+          style={{
+            paddingTop: 'calc(2.5rem + var(--dp-safe-top, 0px))',
+            paddingBottom: 'max(2.5rem, env(safe-area-inset-bottom, 0px))',
+          }}
+        >
           <div
-            className="absolute inset-0"
+            className="fixed inset-0"
             aria-hidden="true"
             style={{ background: 'radial-gradient(80% 70% at 50% 45%, #101826 0%, #05080e 100%)' }}
           />
-          <div className="relative w-full max-w-2xl">
+          <div className="relative my-auto w-full max-w-2xl">
             <p className="font-mono text-[0.8125rem] leading-relaxed" style={{ color: '#8fa3c0' }}>
               {outcomeLine}
             </p>

@@ -195,7 +195,10 @@ export default function Act4ReportAndGood() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div
+      className="flex flex-col gap-5"
+      style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}
+    >
       {SECTIONS.map((s, i) => {
         const isOpen = open[s.key]
         return (
@@ -942,7 +945,7 @@ function FamilySection() {
       <hr className="dp-hr my-6" />
 
       <p className="dp-eyebrow">复制内容预览（也可长按手动复制）</p>
-      <pre className="dp-panel mt-3 overflow-x-auto px-4 py-3 text-[0.8125rem] leading-relaxed whitespace-pre-wrap">
+      <pre className="dp-panel mt-3 break-words px-4 py-3 text-[0.8125rem] leading-relaxed whitespace-pre-wrap">
         {FAMILY_TEXT}
       </pre>
     </div>

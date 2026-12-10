@@ -108,9 +108,9 @@ function legacyCssCompatPlugin(): Plugin {
       for (const file of Object.values(bundle)) {
         if (file.type === 'asset' && file.fileName.endsWith('.css') && typeof file.source === 'string') {
           let out = unwrapLayers(file.source)
-          // Add vh fallback before 100dvh
-          out = out.replace(/min-height\s*:\s*100dvh/g, 'min-height:100vh;min-height:100dvh')
-          out = out.replace(/height\s*:\s*100dvh/g, 'height:100vh;height:100dvh')
+          // Add vh fallback before 100dvh (without corrupting min-height/max-height into fixed height)
+          out = out.replace(/(?<!min-height\s*:\s*100vh\s*;\s*)min-height\s*:\s*100dvh/g, 'min-height:100vh;min-height:100dvh')
+          out = out.replace(/(?<![a-z-])height\s*:\s*100dvh/g, 'height:100vh;height:100dvh')
           // overflow-x:clip fails in Safari <16 / Chromium <90
           out = out.replace(/overflow-x\s*:\s*clip/g, 'overflow-x:hidden')
           file.source = out

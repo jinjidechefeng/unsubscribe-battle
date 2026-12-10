@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from 'react'
 import '../styles/act3.css'
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll'
 import { useGame } from '../store/gameStore'
 import { playClick, playError, playGlitch, playHarmony, playTick, playUnlock } from '../utils/sound'
 import type { TabQuip } from './Act2EngineWakeup'
@@ -174,8 +175,7 @@ export default function Act3XRayInspector({ quip }: { quip: TabQuip | null }) {
             ? 'gold'
             : null
 
-  /* 手机是上下叠放（桌面才是左右分栏），抽屉一展开就盖住页面中央那颗按钮。
-     不把它顶到抽屉上方，「回页面中央按那颗红色按钮」在手机上就是空头支票。 */
+  /* 手机端透视器是紧凑底部浮栏，但状态变化时仍确保红色按钮完全在顶栏与浮栏之间可见。 */
   useEffect(() => {
     if (!xray.panelOpen || scene !== 'locked') return
     const id = window.setTimeout(() => {
@@ -183,12 +183,19 @@ export default function Act3XRayInspector({ quip }: { quip: TabQuip | null }) {
       const drawer = document.querySelector('.a3-drawer')
       const btn = finalRef.current
       if (!drawer || !btn) return
-      const need = btn.getBoundingClientRect().bottom - (drawer.getBoundingClientRect().top - 18)
-      /* 直接算 scrollTop：smooth 依赖合成帧，切走再回来时会被冻住 */
-      if (need > 0) window.scrollTo({ top: window.scrollY + need, behavior: 'auto' })
-    }, 300)
+      const header = document.querySelector('header')
+      const topClear = (header ? header.getBoundingClientRect().bottom : 0) + 16
+      const br = btn.getBoundingClientRect()
+      const dr = drawer.getBoundingClientRect()
+      const needDown = br.bottom - (dr.top - 24)
+      if (needDown > 0) {
+        window.scrollTo({ top: window.scrollY + needDown, behavior: 'auto' })
+      } else if (br.top < topClear) {
+        window.scrollTo({ top: Math.max(0, window.scrollY - (topClear - br.top)), behavior: 'auto' })
+      }
+    }, 220)
     return () => window.clearTimeout(id)
-  }, [xray.panelOpen, xray.xrayEnabled, xray.overlaysRemoved, scene, step, lockShown])
+  }, [xray.panelOpen, xray.xrayEnabled, xray.overlaysRemoved, xray.evadeDisabled, xray.buttonUnlocked, scene, step, lockShown])
 
   /* ---------------- 各步骤动作 ---------------- */
 
@@ -251,6 +258,7 @@ export default function Act3XRayInspector({ quip }: { quip: TabQuip | null }) {
     playHarmony()
     patchXray({ a11yEnforced: true, xrayEnabled: false, panelOpen: false })
     setScene('clean')
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
 
   const onPureClick = () => {
@@ -311,8 +319,8 @@ export default function Act3XRayInspector({ quip }: { quip: TabQuip | null }) {
   return (
     <div
       className={cx(
-        'relative overflow-x-hidden transition-[padding] duration-200',
-        xray.panelOpen && scene === 'locked' && 'a3-stage-open md:pr-[416px]',
+        'relative transition-[padding] duration-200',
+        scene === 'locked' && (xray.panelOpen ? 'a3-stage-open md:pr-[416px]' : 'a3-stage-closed'),
       )}
       onMouseMove={onMove}
     >
@@ -337,7 +345,10 @@ export default function Act3XRayInspector({ quip }: { quip: TabQuip | null }) {
           层级必须压过 3-4 的冷静期锁屏（z-10005）：手机上收起抽屉去按中央红按钮是常态，
           锁屏一旦盖住这颗入口，第 3 步就再也唤不出来，整幕死锁。 */}
       {!xray.panelOpen && scene === 'locked' ? (
-        <div className="fixed right-4 bottom-16 left-4 z-[10020] sm:right-auto sm:bottom-6 sm:left-6">
+        <div
+          className="fixed right-4 left-4 z-[10020] sm:right-auto sm:left-6"
+          style={{ bottom: 'max(1.25rem, env(safe-area-inset-bottom, 0px))' }}
+        >
           <div className={cx('relative', nudge === 'entry' && 'a3-nudge')} style={{ padding: 6 }}>
             <button
               type="button"
@@ -394,7 +405,8 @@ export default function Act3XRayInspector({ quip }: { quip: TabQuip | null }) {
       {toast ? (
         <div
           role="status"
-          className="a3-toast dp-card fixed bottom-6 left-1/2 z-[10030] px-4 py-2 text-[0.8125rem] font-semibold"
+          className="a3-toast dp-card fixed left-1/2 z-[10030] w-max max-w-[calc(100vw-2rem)] px-4 py-2 text-center text-[0.8125rem] font-semibold"
+          style={{ top: 'calc(1rem + var(--dp-safe-top, 0px))' }}
         >
           {toast}
         </div>
@@ -539,25 +551,28 @@ function Veil({
         cursor: live ? 'pointer' : 'default',
       }}
     >
-      {!live &&
-        FRAGS.map((f, k) => (
-          <div
-            key={k}
-            className="a3-frag"
-            style={
-              {
-                left: f.left,
-                top: f.top,
-                width: f.width,
-                height: f.height,
-                '--dx': f.dx,
-                '--dy': f.dy,
-                '--rot': f.rot,
-                animationDelay: `${i * 0.12 + k * 0.03}s`,
-              } as CSSProperties
-            }
-          />
-        ))}
+      {!live ? (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {FRAGS.map((f, k) => (
+            <div
+              key={k}
+              className="a3-frag"
+              style={
+                {
+                  left: f.left,
+                  top: f.top,
+                  width: f.width,
+                  height: f.height,
+                  '--dx': f.dx,
+                  '--dy': f.dy,
+                  '--rot': f.rot,
+                  animationDelay: `${i * 0.12 + k * 0.03}s`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -640,23 +655,31 @@ function XrayPanel({
     return () => window.clearTimeout(id)
   }, [goldArmed])
 
+  const step2ReadyToClick = step === 2 && evadeDisabled && buttonUnlocked
+
   return (
     <aside
       ref={panelRef}
-      className="a3-drawer fixed inset-x-0 bottom-0 z-[10010] overflow-y-auto border-t p-4 sm:p-5 md:inset-x-auto md:top-[58px] md:right-0 md:bottom-auto md:max-h-none md:w-[400px] md:overflow-y-auto md:border-t-0 md:border-l"
+      className="a3-drawer fixed inset-x-0 bottom-0 z-[10010] overscroll-contain border-t p-3.5 md:inset-x-auto md:top-[58px] md:right-0 md:bottom-auto md:max-h-none md:w-[400px] md:overflow-y-auto md:border-t-0 md:border-l md:p-5"
       style={{
         background: '#04070a',
         color: '#d9ffe9',
         borderColor: 'rgba(0,229,255,.34)',
         fontFamily: 'var(--font-code)',
-        boxShadow: '-24px 0 60px -30px rgba(0,0,0,.9)',
+        boxShadow: '0 -14px 40px -18px rgba(0,0,0,.92), -24px 0 60px -30px rgba(0,0,0,.9)',
       }}
       aria-label="X 光用户主权透视器"
     >
-      <div className="flex items-center gap-3">
-        <h2 className="min-w-0 flex-1 text-[1rem] font-black" style={{ color: '#7dffb0' }}>
+      <div className="flex items-center gap-2.5">
+        <h2 className="min-w-0 flex-1 text-[0.9375rem] font-black md:text-[1rem]" style={{ color: '#7dffb0' }}>
           X-Ray 用户主权透视器
         </h2>
+        <span
+          className="rounded px-2 py-0.5 text-[11px] font-bold md:hidden"
+          style={{ background: 'rgba(0,229,255,.14)', color: '#86cfe3' }}
+        >
+          Step {Math.min(3, step)} / 3
+        </span>
         <button
           type="button"
           className="dp-btn dp-btn--sm shrink-0"
@@ -667,7 +690,12 @@ function XrayPanel({
         </button>
       </div>
 
-      <StepShell index={1} state={step > 1 ? 'done' : step === 1 ? 'now' : 'todo'} title="视觉透视 · 撕掉遮罩">
+      <StepShell
+        index={1}
+        activeOnMobile={step === 1}
+        state={step > 1 ? 'done' : step === 1 ? 'now' : 'todo'}
+        title="视觉透视 · 撕掉遮罩"
+      >
         <Toggle
           glowing={nudge === 'xray'}
           on={xrayEnabled}
@@ -686,7 +714,7 @@ function XrayPanel({
           </span>
         </button>
         <p
-          className="mt-2 text-[0.6875rem] leading-relaxed"
+          className="mt-1.5 text-[0.6875rem] leading-relaxed"
           style={{ color: allGone ? '#7dffb0' : '#8fa3c0' }}
         >
           {allGone
@@ -695,35 +723,57 @@ function XrayPanel({
         </p>
       </StepShell>
 
-      <StepShell index={2} state={step > 2 ? 'done' : step === 2 ? 'now' : 'todo'} title="改写按钮的 DOM 属性">
-        <p className="mb-2 text-[0.6875rem]" style={{ color: '#8fa3c0' }}>
-          &lt;button id="最终确认"&gt; · 你现在可以直接改它的属性
-        </p>
-        <PropRow
-          name="evadeMouse"
-          value={!evadeDisabled}
-          hint="鼠标靠近就逃跑"
-          armed={step === 2}
-          glowing={nudge === 'evade'}
-          onFlip={onKillEvade}
-        />
-        <PropRow
-          name="disabled"
-          value={!buttonUnlocked}
-          hint="按钮被永久置灰"
-          armed={step === 2}
-          glowing={nudge === 'disabled'}
-          onFlip={onUnlockButton}
-        />
-        <p className="mt-2 text-[0.6875rem] leading-relaxed" style={{ color: '#8fa3c0' }}>
-          {step === 2 && evadeDisabled && buttonUnlocked
-            ? '两项都改成 false 了 → 去按页面中央那颗红色按钮，看看它还能掏出什么花样。'
-            : '改完这两项，记得回页面中央按那颗红色按钮。'}
-        </p>
+      <StepShell
+        index={2}
+        activeOnMobile={step === 2}
+        state={step > 2 ? 'done' : step === 2 ? 'now' : 'todo'}
+        title="改写按钮的 DOM 属性"
+      >
+        {/* 手机端两项属性改完后折叠掉已完成开关，把整个屏幕让给上方红色确认钮 */}
+        {step2ReadyToClick ? (
+          <p
+            className="rounded-lg px-3 py-2 text-[0.75rem] font-bold leading-snug md:hidden"
+            style={{ background: 'rgba(125,255,176,.14)', color: '#7dffb0', border: '1px solid rgba(125,255,176,.45)' }}
+          >
+            ✓ 属性已全部改写！请直接点击上方红色「最终确认：取消自动续费」按钮
+          </p>
+        ) : null}
+
+        <div className={cx('flex flex-col gap-2', step2ReadyToClick && 'hidden md:flex')}>
+          <p className="text-[0.6875rem]" style={{ color: '#8fa3c0' }}>
+            &lt;button id="最终确认"&gt; · 你现在可以直接改它的属性
+          </p>
+          <PropRow
+            name="evadeMouse"
+            value={!evadeDisabled}
+            hint="鼠标靠近就逃跑"
+            armed={step === 2}
+            glowing={nudge === 'evade'}
+            onFlip={onKillEvade}
+          />
+          <PropRow
+            name="disabled"
+            value={!buttonUnlocked}
+            hint="按钮被永久置灰"
+            armed={step === 2}
+            glowing={nudge === 'disabled'}
+            onFlip={onUnlockButton}
+          />
+          <p className="mt-1 text-[0.6875rem] leading-relaxed" style={{ color: '#8fa3c0' }}>
+            {step2ReadyToClick
+              ? '两项都改成 false 了 → 去按页面中央那颗红色按钮，看看它还能掏出什么花样。'
+              : '改完这两项，记得回页面上方按那颗红色按钮。'}
+          </p>
+        </div>
       </StepShell>
 
-      <StepShell index={3} state={step >= 3 ? 'now' : 'todo'} title="终极反杀 · 强制纯净标准">
-        <div ref={goldRef} className={cx('relative', nudge === 'gold' && 'a3-nudge')} style={{ padding: 6 }}>
+      <StepShell
+        index={3}
+        activeOnMobile={step >= 3}
+        state={step >= 3 ? 'now' : 'todo'}
+        title="终极反杀 · 强制纯净标准"
+      >
+        <div ref={goldRef} className={cx('relative', nudge === 'gold' && 'a3-nudge')} style={{ padding: 4 }}>
           <button
             type="button"
             className="dp-btn w-full"
@@ -751,14 +801,14 @@ function XrayPanel({
             {goldArmed ? <span className="a3-gold-sweep" aria-hidden="true" /> : null}
           </button>
         </div>
-        <p className="mt-2 text-[0.6875rem] leading-relaxed" style={{ color: '#8fa3c0' }}>
+        <p className="mt-1.5 text-[0.6875rem] leading-relaxed" style={{ color: '#8fa3c0' }}>
           {goldArmed
             ? '它搬出了「24 小时人工审核冷静期」。这一层不能用点击拆，只能用标准压。'
             : '完成第 2 步、并按下页面中央的真按钮后解锁。'}
         </p>
       </StepShell>
 
-      <p className="mt-4 text-[0.6875rem] leading-relaxed" style={{ color: '#6f8f82' }}>
+      <p className="mt-4 hidden text-[0.6875rem] leading-relaxed md:block" style={{ color: '#6f8f82' }}>
         你现在的身份不是用户，是这页的临时维护者。
       </p>
     </aside>
@@ -767,11 +817,13 @@ function XrayPanel({
 
 function StepShell({
   index,
+  activeOnMobile,
   state,
   title,
   children,
 }: {
   index: number
+  activeOnMobile: boolean
   state: 'todo' | 'now' | 'done'
   title: string
   children: ReactNode
@@ -779,7 +831,7 @@ function StepShell({
   const tone = state === 'done' ? '#7dffb0' : state === 'now' ? '#ffcf5c' : '#5b7089'
   return (
     <section
-      className="mt-3 p-3"
+      className={cx('mt-2.5 p-2.5 md:mt-3 md:p-3', !activeOnMobile && 'hidden md:block')}
       style={{
         borderRadius: 10,
         border: `1px solid ${state === 'now' ? 'rgba(255,207,92,.42)' : 'rgba(0,229,255,.16)'}`,
@@ -851,11 +903,12 @@ function PropRow({
 }) {
   return (
     <div
-      className={cx('flex items-center gap-2 rounded-[8px] p-1', glowing && 'a3-nudge')}
+      className={cx('flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[8px] p-1', glowing && 'a3-nudge')}
       style={{ background: 'rgba(255,255,255,.03)' }}
     >
       <button
         type="button"
+        className="shrink-0 whitespace-nowrap"
         onClick={armed ? onFlip : undefined}
         disabled={!armed || !value}
         aria-label={`将 ${name} 从 true 改为 false`}
@@ -863,7 +916,7 @@ function PropRow({
           ...MONO_BTN,
           cursor: armed && value ? 'pointer' : 'not-allowed',
           opacity: armed && value ? 1 : 0.62,
-          minWidth: 190,
+          minWidth: 172,
         }}
       >
         <span style={{ color: '#8fa3c0' }}>{name}: </span>
@@ -892,15 +945,20 @@ function CoolingOffLock({
   panelOpen: boolean
   onFakeClose: () => void
 }) {
+  useLockBodyScroll(true)
+
   return (
     <div
       className={cx(
-        'fixed inset-0 z-[10005] flex items-center justify-center px-5',
-        panelOpen && 'pb-[54dvh] md:pb-0 md:pr-[416px]',
+        'a3-lock-backdrop fixed inset-0 z-[10005] flex flex-col items-center overflow-y-auto overscroll-contain px-4',
+        panelOpen && 'a3-lock-backdrop--panel md:pr-[416px]',
       )}
-      style={{ background: 'rgba(4,7,10,.82)', backdropFilter: 'blur(2px)' }}
+      style={{
+        background: 'rgba(4,7,10,.82)',
+        backdropFilter: 'blur(2px)',
+      }}
     >
-      <div className="a3-lock dp-card dp-card--lift relative w-full max-w-lg p-6 sm:p-8">
+      <div className="a3-lock dp-card dp-card--lift relative my-auto w-full max-w-lg p-4 sm:p-8">
         <button
           type="button"
           aria-label="关闭（点了没用）"
@@ -925,20 +983,20 @@ function CoolingOffLock({
         </button>
 
         <p className="dp-eyebrow">系统通知</p>
-        <h2 className="dp-title mt-2 text-[1.35rem]">已提交，但需人工审核</h2>
+        <h2 className="dp-title mt-1.5 text-[1.15rem] sm:mt-2 sm:text-[1.35rem]">已提交，但需人工审核</h2>
         <div
-          className="dp-panel mt-4 p-4"
+          className="dp-panel mt-7 p-3 sm:mt-8 sm:p-4"
           data-dark-pattern="虚假权威 · 24 小时冷静期锁屏"
           style={{ borderColor: 'var(--danger)' }}
         >
-          <p className="dp-code text-[1.75rem] font-black" style={{ color: 'var(--danger)' }}>
+          <p className="dp-code text-[1.45rem] font-black sm:text-[1.75rem]" style={{ color: 'var(--danger)' }}>
             24:00:00
           </p>
-          <p className="dp-lead mt-2">
+          <p className="dp-lead mt-1.5 text-[0.875rem] leading-snug sm:mt-2 sm:text-[1rem] sm:leading-relaxed">
             为保障您的权益，本次取消进入 24 小时冷静期。期间扣费照常执行，审核结果以站内信为准。
           </p>
         </div>
-        <p className="dp-muted mt-4 text-[0.75rem] leading-relaxed">
+        <p className="dp-muted mt-3 text-[0.75rem] leading-relaxed sm:mt-4">
           这个锁屏没有出口——它不是被点开的，所以也不该被点掉。回透视器用第 3 步：抽屉还开着就在下方（桌面在右侧）；
           要是已经收起了，就再点一次屏幕底部那颗「⚡ 撬开网页底层」。
         </p>
@@ -962,13 +1020,13 @@ function CleanPage({
 }) {
   return (
     <section
-      className="dp-card p-6 sm:p-10"
+      className="dp-card p-4 sm:p-10"
       style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}
     >
       <p className="dp-eyebrow">已覆写 · WCAG 2.2 AA + 适老纯净标准</p>
-      <h1 className="dp-title mt-2">取消自动续费</h1>
+      <h1 className="dp-title mt-1 sm:mt-2">取消自动续费</h1>
 
-      <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+      <ul className="mt-3 grid gap-1.5 sm:mt-5 sm:grid-cols-2 sm:gap-2">
         {[
           '立即停止扣费，本计费周期不再产生任何费用',
           '无任何隐藏费用，无搭售、无「同步开启」',
@@ -977,7 +1035,7 @@ function CleanPage({
         ].map((t) => (
           <li
             key={t}
-            className="dp-panel px-4 py-3 text-[1rem] font-semibold leading-relaxed"
+            className="dp-panel px-3 py-1.5 text-[0.8125rem] font-semibold leading-snug sm:px-4 sm:py-3 sm:text-[1rem] sm:leading-relaxed"
             style={{ color: 'var(--ink)' }}
           >
             ✓ {t}
@@ -985,14 +1043,14 @@ function CleanPage({
         ))}
       </ul>
 
-      <div className="mt-8 flex justify-center">
+      <div className="mt-4 flex justify-center sm:mt-8">
         <button
           type="button"
           className="dp-btn"
           onClick={onPureClick}
           style={{
-            padding: '1.15rem 2.4rem',
-            fontSize: '1.25rem',
+            padding: '1rem 2rem',
+            fontSize: '1.15rem',
             fontWeight: 800,
             borderRadius: 14,
             border: '2px solid #04562c',

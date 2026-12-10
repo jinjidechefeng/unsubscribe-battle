@@ -43,7 +43,7 @@ function TopBar() {
   return (
     <header
       className="sticky top-0 z-40 border-b border-line bg-surface backdrop-blur-md"
-      style={{ backgroundColor: 'rgba(255,255,255,0.92)', paddingTop: 'var(--dp-safe-top, 0px)' }}
+      style={{ backgroundColor: 'var(--surface)', paddingTop: 'var(--dp-safe-top, 0px)' }}
     >
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-10">
         <div className="flex items-center gap-2.5">
