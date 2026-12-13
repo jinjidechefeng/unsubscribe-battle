@@ -282,6 +282,136 @@ export function drawReportPoster(canvas: HTMLCanvasElement, data: PosterData): v
   ctx.textAlign = 'left'
 }
 
+export interface ElderDiplomaData {
+  /** 练习过程中一共点到并拆穿的套路次数（仅作温和鼓励，绝不扣分） */
+  trapsExplored: number
+  generatedAt: Date
+}
+
+/** 暖色大字版「防坑毕业证」（750×1080），高对比浅底适合发给爸妈与家族群 */
+export function drawElderDiploma(canvas: HTMLCanvasElement, data: ElderDiplomaData): void {
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+
+  /* ---------- 暖米纸底 + 双层喜庆边框 ---------- */
+  const bg = ctx.createLinearGradient(0, 0, 0, H)
+  bg.addColorStop(0, '#fffaf0')
+  bg.addColorStop(1, '#fef3dc')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, W, H)
+
+  ctx.strokeStyle = '#c83e2b'
+  ctx.lineWidth = 6
+  rr(ctx, 26, 26, W - 52, H - 52, 24)
+  ctx.stroke()
+
+  ctx.strokeStyle = '#d98a1c'
+  ctx.lineWidth = 2
+  rr(ctx, 40, 40, W - 80, H - 80, 18)
+  ctx.stroke()
+
+  /* ---------- 顶部荣誉横标 ---------- */
+  ctx.fillStyle = '#c83e2b'
+  rr(ctx, 185, 76, 380, 52, 26)
+  ctx.fill()
+
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#fffaf0'
+  ctx.font = `800 24px ${FONT}`
+  ctx.fillText('手机防扣费 · 结业证书', W / 2, 111)
+
+  ctx.fillStyle = '#0f172a'
+  ctx.font = `900 54px ${FONT}`
+  ctx.fillText('反套路防坑达人', W / 2, 206)
+
+  ctx.fillStyle = '#475569'
+  ctx.font = `700 24px ${FONT}`
+  const sub =
+    data.trapsExplored === 0
+      ? '一次没中招，轻松识破三大常见手机扣费套路！'
+      : `亲自拆穿 ${data.trapsExplored} 个隐藏套路，三大扣费坑全看明白了！`
+  wrap(ctx, sub, W - 140)
+    .slice(0, 2)
+    .forEach((line, i) => {
+      ctx.fillText(line, W / 2, 256 + i * 34)
+    })
+
+  /* ---------- 已掌握的 3 项本领 ---------- */
+  ctx.textAlign = 'left'
+  const skills = [
+    '会先取消「偷偷打好勾」的默认扣费项',
+    '认得出「假关闭 ×」和「假红包倒计时」',
+    '不轻信「绕弯话」与「吓唬人」的弹窗',
+  ]
+  skills.forEach((item, i) => {
+    const y = 336 + i * 86
+    ctx.fillStyle = '#ffffff'
+    rr(ctx, 74, y, W - 148, 70, 16)
+    ctx.fill()
+    ctx.strokeStyle = '#15803d'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    ctx.fillStyle = '#15803d'
+    rr(ctx, 94, y + 17, 36, 36, 18)
+    ctx.fill()
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#ffffff'
+    ctx.font = `900 22px ${FONT}`
+    ctx.fillText('✓', 112, y + 43)
+
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#0f172a'
+    ctx.font = `800 25px ${FONT}`
+    ctx.fillText(item, 146, y + 44)
+  })
+
+  /* ---------- 防扣费三句口诀卡片 ---------- */
+  ctx.fillStyle = '#fff3d6'
+  rr(ctx, 74, 622, W - 148, 316, 20)
+  ctx.fill()
+  ctx.strokeStyle = '#d97706'
+  ctx.lineWidth = 2.5
+  ctx.stroke()
+
+  ctx.fillStyle = '#b45309'
+  ctx.font = `900 28px ${FONT}`
+  ctx.fillText('防扣费三句口诀（转给家人一起记）', 102, 674)
+
+  const tips = [
+    '1. 先关自动续费，再点任何「免费领」。',
+    '2. 看到帮您勾好的框，先把勾点掉。',
+    '3. 看到「仅剩几秒」催促，直接退出！',
+  ]
+  tips.forEach((tip, i) => {
+    const y = 736 + i * 64
+    ctx.fillStyle = '#0f172a'
+    ctx.font = `800 26px ${FONT}`
+    ctx.fillText(tip, 102, y)
+  })
+
+  /* ---------- 底部盖章与日期 ---------- */
+  const d = data.generatedAt
+  ctx.fillStyle = '#64748b'
+  ctx.font = `600 18px ${FONT}`
+  ctx.fillText(
+    `颁发日期：${d.getFullYear()} 年 ${pad2(d.getMonth() + 1)} 月 ${pad2(d.getDate())} 日 · 同意并继续：退订大作战（长辈版）`,
+    74,
+    994,
+  )
+
+  ctx.fillStyle = '#94a3b8'
+  ctx.font = `600 16px ${FONT}`
+  ctx.fillText('纯手机本地绘制 · 不上传任何个人信息 · 放心转发家族群', 74, 1022)
+}
+
+/** 导出 PNG Data URL：在手机浏览器长按保存场景下比 blob: URL 更稳定。 */
+export function posterToDataUrl(canvas: HTMLCanvasElement): string {
+  return canvas.toDataURL('image/png')
+}
+
 /** 画完直接触发浏览器下载，返回同一张图的 object URL 供页面预览 */
 export function posterToObjectUrl(canvas: HTMLCanvasElement): Promise<string> {
   return new Promise((resolve, reject) => {

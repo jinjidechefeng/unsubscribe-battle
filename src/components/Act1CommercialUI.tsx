@@ -127,6 +127,7 @@ function AppHeader({
   onNotice: ShowToast
   onView: (v: Act1View) => void
 }) {
+  const { setMode } = useGame()
   const go = (next: Act1View) => {
     playClick()
     onView(next)
@@ -159,7 +160,23 @@ function AppHeader({
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2.5">
+          <button
+            type="button"
+            className="dp-btn dp-btn--sm active:scale-[.96]"
+            style={{
+              background: '#fef3c7',
+              borderColor: '#f59e0b',
+              color: '#92400e',
+              padding: '0.35rem 0.6rem',
+            }}
+            onClick={() => {
+              playClick()
+              setMode('elder')
+            }}
+          >
+            长辈版
+          </button>
           <button
             type="button"
             className="dp-btn dp-btn--sm dp-btn--ghost relative active:scale-[.96]"
@@ -656,6 +673,7 @@ function SidePage({
 
 function TaskBriefDialog({ onClose }: { onClose: () => void }) {
   useLockBodyScroll(true)
+  const { setMode } = useGame()
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -711,6 +729,23 @@ function TaskBriefDialog({ onClose }: { onClose: () => void }) {
           }}
         >
           我倒要看看藏在哪
+        </button>
+
+        <button
+          type="button"
+          className="dp-btn dp-btn--ghost mt-2.5 w-full"
+          style={{
+            background: '#fffbeb',
+            borderColor: '#f59e0b',
+            color: '#92400e',
+          }}
+          onClick={() => {
+            playClick()
+            onClose()
+            setMode('elder')
+          }}
+        >
+          👴 给爸妈玩？切换到「长辈防坑简易版」
         </button>
       </section>
     </div>

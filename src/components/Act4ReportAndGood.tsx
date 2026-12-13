@@ -12,6 +12,7 @@ import { playClick, playError, playHarmony, playUnlock } from '../utils/sound'
 import {
   downloadObjectUrl,
   drawReportPoster,
+  posterToDataUrl,
   posterToObjectUrl,
   type PosterData,
 } from '../utils/poster'
@@ -420,17 +421,20 @@ function PosterBar({ posterData, onReset }: { posterData: PosterData; onReset: (
     const canvas = document.createElement('canvas')
     try {
       drawReportPoster(canvas, posterData)
-      const url = await posterToObjectUrl(canvas)
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current)
-      urlRef.current = url
-      setPosterUrl(url)
+      const dataUrl = posterToDataUrl(canvas)
+      setPosterUrl(dataUrl)
       const d = posterData.generatedAt
-      downloadObjectUrl(
-        url,
-        `退订大作战-体检单-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.png`,
-      )
+      const filename = `退订大作战-体检单-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.png`
+      try {
+        const blobUrl = await posterToObjectUrl(canvas)
+        if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+        urlRef.current = blobUrl
+        downloadObjectUrl(blobUrl, filename)
+      } catch {
+        downloadObjectUrl(dataUrl, filename)
+      }
       playUnlock()
-      ping('体检单已生成并开始下载（750 × 1080）')
+      ping('体检单已生成（若手机浏览器未自动下载，长按下方图片即可保存到相册）')
     } catch {
       playError()
       ping('这台浏览器不肯出图，直接截这一屏也一样能发')
@@ -839,6 +843,7 @@ const FAMILY_TEXT = `【给爸妈的三句防扣费口诀】
 —— 以上步骤在手机上都能自己走完，不用把手机交给我。`
 
 function FamilySection() {
+  const { setMode } = useGame()
   const [copied, setCopied] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const timer = useRef<number | null>(null)
@@ -900,15 +905,32 @@ function FamilySection() {
         这一幕真正的产出不是那张体检单，是这四张卡。它们不需要任何技术背景，爸妈自己也能走完。
       </p>
 
-      <button
-        type="button"
-        className={copied ? 'dp-btn dp-btn--ghost mt-5' : 'dp-btn dp-btn--primary mt-5'}
-        onClick={() => {
-          void copy()
-        }}
-      >
-        {copied ? '✓ 已复制，去家族群粘贴' : '📋 一键复制大白话版发给家族群'}
-      </button>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className={copied ? 'dp-btn dp-btn--ghost' : 'dp-btn dp-btn--primary'}
+          onClick={() => {
+            void copy()
+          }}
+        >
+          {copied ? '✓ 已复制，去家族群粘贴' : '📋 一键复制大白话版发给家族群'}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn--ghost"
+          style={{
+            background: '#fffbeb',
+            borderColor: '#d97706',
+            color: '#92400e',
+          }}
+          onClick={() => {
+            playClick()
+            setMode('elder')
+          }}
+        >
+          👴 切换到「长辈简易版」让爸妈练手
+        </button>
+      </div>
 
       {toast ? (
         <p

@@ -24,6 +24,7 @@ export const ACTS = [
 
 export type Act = (typeof ACTS)[number]
 export type ActGroup = 'act1' | 'act2' | 'act3' | 'act4'
+export type AppMode = 'standard' | 'elder'
 
 export const INITIAL_ACT: Act = 'act1_step1'
 export const FINAL_ACT: Act = 'act4_report'
@@ -163,6 +164,8 @@ export interface XrayState {
 }
 
 export interface GameState {
+  /** 体验版本：standard 为原版 Meta 剧情，elder 为长辈防坑简易陪练版 */
+  mode: AppMode
   act: Act
   telemetry: Telemetry
   xray: XrayState
@@ -213,6 +216,7 @@ function createTelemetry(startedAt: number): Telemetry {
 
 function createInitialState(): GameState {
   return {
+    mode: 'standard',
     act: INITIAL_ACT,
     telemetry: createTelemetry(Date.now()),
     xray: {
@@ -266,6 +270,7 @@ function sanitize(raw: unknown): GameState {
   counters.defaultAddonTrapped = toBool(telemetry.defaultAddonTrapped)
 
   return {
+    mode: input.mode === 'elder' ? 'elder' : 'standard',
     act: isAct(input.act) ? input.act : INITIAL_ACT,
     telemetry: counters,
     xray: {
@@ -310,16 +315,34 @@ function writeStorage(state: GameState): void {
   }
 }
 
+function detectLaunchMode(): AppMode | null {
+  try {
+    const m = new URLSearchParams(window.location.search).get('mode')
+    if (m === 'elder' || m === 'standard') return m
+  } catch {
+    /* 忽略非浏览器环境 */
+  }
+  return null
+}
+
 /**
  * 「刷新也赖不掉」：只要存档停在第 1~3 幕之间，就把这次刷新记成一次逃避未遂。
  * 必须在 reducer 的惰性初始化里调用，并且保持无副作用（StrictMode 会双调用），
  * 因此只读不写 localStorage，落盘统一交给持久化 effect。
  */
 function loadState(): GameState {
+  const launchMode = detectLaunchMode()
   const stored = readStorage()
-  if (!stored) return createInitialState()
+  if (!stored) {
+    const base = createInitialState()
+    return launchMode ? { ...base, mode: launchMode } : base
+  }
 
-  const state = sanitize(stored)
+  const sanitized = sanitize(stored)
+  const state: GameState = launchMode ? { ...sanitized, mode: launchMode } : sanitized
+  /* 长辈简易版不记录刷新惩罚，避免打扰 */
+  if (state.mode === 'elder') return state
+
   const escapable = state.act !== INITIAL_ACT && state.act !== FINAL_ACT
   if (!escapable) return state
 
@@ -338,6 +361,7 @@ function loadState(): GameState {
  * ------------------------------------------------------------------ */
 
 type Action =
+  | { type: 'set-mode'; mode: AppMode }
   | { type: 'set-act'; act: Act }
   | { type: 'go-next' }
   | { type: 'patch-telemetry'; patch: Partial<Telemetry> }
@@ -354,6 +378,9 @@ function clampDelta(delta: number): number {
 
 function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
+    case 'set-mode':
+      return action.mode === state.mode ? state : { ...state, mode: action.mode }
+
     case 'set-act': {
       if (action.act === state.act) return state
       const goingBackBeforeXray =
@@ -415,6 +442,7 @@ function reducer(state: GameState, action: Action): GameState {
 export interface GameApi extends GameState {
   actMeta: ActMeta
   isFinalAct: boolean
+  setMode: (mode: AppMode) => void
   setAct: (act: Act) => void
   goNext: () => void
   /** 累加一个计数器，例如 bump('fakeCloseClicks') */
@@ -442,6 +470,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     writeStorage(state)
   }, [state])
 
+  const setMode = useCallback((mode: AppMode) => dispatch({ type: 'set-mode', mode }), [])
   const setAct = useCallback((act: Act) => dispatch({ type: 'set-act', act }), [])
   const goNext = useCallback(() => dispatch({ type: 'go-next' }), [])
   const bump = useCallback(
@@ -482,6 +511,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       ...state,
       actMeta: ACT_META[state.act],
       isFinalAct: state.act === FINAL_ACT,
+      setMode,
       setAct,
       goNext,
       bump,
@@ -496,6 +526,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
+      setMode,
       setAct,
       goNext,
       bump,
@@ -505,6 +536,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       patchXray,
       toggleMuted,
       clearResumeNotice,
+      dismissBrief,
       resetGame,
     ],
   )

@@ -3,6 +3,7 @@ import Act1CommercialUI from './components/Act1CommercialUI'
 import Act2EngineWakeup, { type TabQuip } from './components/Act2EngineWakeup'
 import Act3XRayInspector from './components/Act3XRayInspector'
 import Act4ReportAndGood from './components/Act4ReportAndGood'
+import ElderSimpleMode from './components/ElderSimpleMode'
 import { useMetaTraps } from './hooks/useMetaTraps'
 import { ACTS, ACT_META, GAME_STORAGE_KEY, useGame, type Act } from './store/gameStore'
 import { bindAudioUnlock, playClick, setMuted } from './utils/sound'
@@ -35,7 +36,7 @@ function ActJump() {
 }
 
 function TopBar() {
-  const { act, muted, toggleMuted } = useGame()
+  const { act, muted, toggleMuted, setMode } = useGame()
   /* 第 3 幕是反杀现场：顶栏那一下拉就是一份可点的目录，
      会把玩家的视线从透视器抽屉上拽走。到第 4 幕再把它还回去。 */
   const inAct3 = act === 'act3_xray'
@@ -65,6 +66,21 @@ function TopBar() {
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
           <span className="dp-chip dp-chip--brand hidden sm:inline-flex">反暗黑模式实验</span>
           {inAct3 ? null : <ActJump />}
+          <button
+            type="button"
+            className="dp-btn dp-btn--sm"
+            style={{
+              background: '#fef3c7',
+              borderColor: '#f59e0b',
+              color: '#92400e',
+            }}
+            onClick={() => {
+              playClick()
+              setMode('elder')
+            }}
+          >
+            长辈版
+          </button>
           <button
             type="button"
             className="dp-btn dp-btn--sm dp-btn--ghost"
@@ -125,22 +141,21 @@ function FooterStrip(): ReactNode {
 }
 
 export default function App() {
-  const { act, xray, muted } = useGame()
+  const { mode, act, xray, muted } = useGame()
   const [quip, setQuip] = useState<TabQuip | null>(null)
+  const inElderMode = mode === 'elder'
 
-  /* 主题类挂到 <html>：xray / a11y 可叠加。
-     长辈滤镜不在这里——它由第 2 幕自己套在挑战容器上，
-     这样倒计时 HUD 和过渡金句不会被一起模糊掉。 */
+  /* 主题类挂到 <html>：xray / a11y 可叠加；长辈简易版使用独立浅底样式，不叠暗黑滤镜。 */
   useEffect(() => {
     const root = document.documentElement
-    const inXrayAct = act === 'act3_xray'
+    const inXrayAct = !inElderMode && act === 'act3_xray'
     root.classList.toggle('xray-mode', inXrayAct && xray.xrayEnabled)
     root.classList.toggle('a11y-mode', inXrayAct && xray.a11yEnforced)
-  }, [act, xray.xrayEnabled, xray.a11yEnforced])
+  }, [inElderMode, act, xray.xrayEnabled, xray.a11yEnforced])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [act])
+  }, [act, mode])
 
   /* 音频必须等第一次真实手势才启动，静音开关同步给合成器 */
   useEffect(() => bindAudioUnlock(), [])
@@ -161,9 +176,13 @@ export default function App() {
   }, [])
 
   useMetaTraps({
-    armed: act.startsWith('act2_') || act.startsWith('act3_'),
+    armed: !inElderMode && (act.startsWith('act2_') || act.startsWith('act3_')),
     onTabReturn: reportQuip,
   })
+
+  if (inElderMode) {
+    return <ElderSimpleMode />
+  }
 
   const inAct1 = act.startsWith('act1_')
   const inAct2 = act.startsWith('act2_')
