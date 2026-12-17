@@ -58,6 +58,13 @@ export default function Act1CommercialUI() {
   const [view, setView] = useState<Act1View>('billing')
   const toastTimer = useRef<number | null>(null)
 
+  /* 退订流程被「留下」打回账单页时，套路要重新生效：默认勾选必须自己又勾回去 */
+  const prevAct = useRef(act)
+  useEffect(() => {
+    if (act === 'act1_step1' && prevAct.current !== 'act1_step1') setAddonChecked(true)
+    prevAct.current = act
+  }, [act])
+
   const showToast = useCallback<ShowToast>((text) => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current)
     setToast({ id: Date.now(), text })
